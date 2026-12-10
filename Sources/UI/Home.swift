@@ -21,10 +21,20 @@ struct FieldNotesApp: App {
 struct RootView: View {
     @EnvironmentObject private var progress: Progress
 
+    /// Screenshot hook for CI. `--screen=home|level|archive|prologue` renders a
+    /// fixed screen without touching saved progress.
+    private var route: String? {
+        ProcessInfo.processInfo.arguments
+            .first { $0.hasPrefix("--screen=") }?
+            .replacingOccurrences(of: "--screen=", with: "")
+    }
+
     var body: some View {
         ZStack {
             Ink.ground.ignoresSafeArea()
-            if progress.prologueSeen {
+            if let route {
+                PreviewRoute(name: route)
+            } else if progress.prologueSeen {
                 HomeView()
                     .transition(.opacity)
             } else {
@@ -37,6 +47,23 @@ struct RootView: View {
 }
 
 // MARK: - Prologue
+
+struct PreviewRoute: View {
+    let name: String
+
+    var body: some View {
+        switch name {
+        case "home":
+            HomeView()
+        case "level":
+            NavigationStack { MeasureView(level: Levels.all[1]) }
+        case "archive":
+            ArchiveView(level: Levels.all[2], reading: 1.02) {}
+        default:
+            PrologueView()
+        }
+    }
+}
 
 struct PrologueView: View {
     @EnvironmentObject private var progress: Progress

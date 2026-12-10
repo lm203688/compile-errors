@@ -1,0 +1,69 @@
+name: Shots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/**"
+      - ".github/workflows/shots.yml"
+
+jobs:
+  shots:
+    name: Simulator screenshots
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Pick a simulator
+        id: sim
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -Eo "iPhone 16 Pro Max" | head -1)
+          if [ -z "$DEVICE" ]; then DEVICE=$(xcrun simctl list devices available | grep -Eo "iPhone [0-9]+[^\"]*" | head -1); fi
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+          echo "Using $DEVICE"
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project CompileErrors.xcodeproj \
+            -scheme CompileErrors \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.device }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build > shots.log 2>&1 || (grep -n "error:" shots.log | head -30; tail -20 shots.log; exit 1)
+
+      - name: Boot and install
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.device }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.device }}" -b
+          xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/CompileErrors.app
+
+      - name: Capture
+        run: |
+          mkdir -p shots
+          capture () {
+            xcrun simctl terminate booted com.lixing.compileerrors || true
+            xcrun simctl launch booted com.lixing.compileerrors "--screen=$1" > /dev/null
+            sleep 4
+            xcrun simctl io booted screenshot "shots/$1.png"
+          }
+          capture prologue
+          capture home
+          capture level
+          capture archive
+          ls -lh shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 30
