@@ -1,0 +1,8 @@
+.DS_Store
+build/
+build-device/
+out/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
