@@ -14,7 +14,7 @@ Steps 1–4 pass. Step 5 stops at:
 
 > Unable to find Apple ID for Bundle ID 'com.lixing.compileerrors'. Either create this app in App Store Connect first, or provide the Apple ID directly.
 
-The App Store Connect API can read apps but cannot create one — there is no `POST /v1/apps`. Creating the record is a web action:
+The App Store Connect API can read apps but cannot create one. Tested directly: `POST /v1/apps` with this project's key returns **403**, and the key already has enough scope to register bundle identifiers and issue profiles, so the refusal is the endpoint, not the credential. Creating the record is a web action:
 
 1. appstoreconnect.apple.com → Apps → **+** → New App.
 2. Platform: **iOS**.
