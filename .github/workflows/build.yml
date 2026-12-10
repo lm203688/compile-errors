@@ -36,7 +36,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            build | tail -40
+            build > sim.log 2>&1 || (grep -n "error:" sim.log | head -40; echo "---"; tail -25 sim.log; exit 1)
 
       - name: Build for device (unsigned)
         run: |
@@ -49,7 +49,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO \
-            build | tail -40
+            build > device.log 2>&1 || (grep -n "error:" device.log | head -40; echo "---"; tail -25 device.log; exit 1)
 
       - name: Package the simulator app
         run: |
