@@ -60,3 +60,7 @@ Not verified, because it needs a device in a room: the 15 cm accuracy claim, and
 ## Text
 
 All narrative is in `Sources/Core/Narrative.swift`, English only. Based on *The World's Compile Errors* by Li Xing, used with the author's permission. The game never links out and never sells anything; the book links to the game, not the other way round.
+
+## Screenshots
+
+`docs/*.png` are captured by CI on an iPhone 16 Pro Max simulator, not mocked up: `Shots` workflow boots the simulator, launches the app with `--screen=` and takes the picture. Four screens: prologue, archive list, a measurement in progress, a closed file.
