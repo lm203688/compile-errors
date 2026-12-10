@@ -26,9 +26,9 @@ struct MeasureView: View {
                 epigraph
                 Rule()
                 display
-                Spacer(minLength: 12)
                 statusBlock
-                Spacer(minLength: 8)
+                    .padding(.top, 4)
+                Spacer(minLength: 16)
                 controls
             }
             .padding(.horizontal, 24)
@@ -80,7 +80,7 @@ struct MeasureView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(measurer.fieldValue)
-                    .font(Face.mono(56, weight: .light))
+                    .font(Face.mono(measurer.readings.isEmpty ? 30 : 56, weight: .light))
                     .foregroundStyle(measurer.solved ? Ink.signal : .white)
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.25), value: measurer.fieldValue)
