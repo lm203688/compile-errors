@@ -25,10 +25,11 @@ struct MeasureView: View {
             VStack(alignment: .leading, spacing: 0) {
                 epigraph
                 Rule()
+                Spacer(minLength: 8)
                 display
                 statusBlock
                     .padding(.top, 4)
-                Spacer(minLength: 16)
+                Spacer(minLength: 12)
                 controls
             }
             .padding(.horizontal, 24)
@@ -154,10 +155,15 @@ struct MeasureView: View {
             }
 
             if hintLevel < level.hints.count - 1 {
-                QuietButton(title: "Hint") {
+                Button {
                     withAnimation { hintLevel += 1 }
+                } label: {
+                    Text("Hint")
+                        .font(Face.label(12))
+                        .foregroundStyle(Ink.dim)
+                        .padding(.vertical, 8)
                 }
-                .frame(width: 90, alignment: .leading)
+                .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
