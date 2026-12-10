@@ -40,6 +40,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
         NSMicrophoneUsageDescription: Field Notes listens through the microphone to measure distance, resonance and decay in the room you are standing in. Nothing is recorded or uploaded.
         UIStatusBarStyle: UIStatusBarStyleLightContent
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lixing.compileerrors
