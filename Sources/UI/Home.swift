@@ -135,7 +135,17 @@ struct PrologueView: View {
             .padding(.horizontal, 28)
             .padding(.bottom, 30)
         }
-        .onAppear { advance() }
+        .onAppear {
+            advance()
+            if ProcessInfo.processInfo.arguments.contains("--demo-flow") {
+                Task {
+                    for _ in 0..<9 {
+                        try? await Task.sleep(nanoseconds: 1_700_000_000)
+                        advance()
+                    }
+                }
+            }
+        }
     }
 
     private func advance() {
