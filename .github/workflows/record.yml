@@ -64,7 +64,7 @@ jobs:
           REC=$!
           sleep 5
           SIMCTL_CHILD_CE_DEMO=1 xcrun simctl launch booted com.lixing.compileerrors > launch.log 2>&1 || cat launch.log
-          sleep 32
+          sleep 38
           kill -INT $REC 2>/dev/null || true
           for i in $(seq 1 25); do kill -0 $REC 2>/dev/null || break; sleep 1; done
           kill -9 $REC 2>/dev/null || true

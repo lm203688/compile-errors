@@ -69,7 +69,7 @@ struct DemoFlowView: View {
                 PrologueView()
             default:
                 NavigationStack {
-                    MeasureView(level: Levels.all[1])
+                    MeasureView(level: Levels.all[0])
                         .environmentObject(progress)
                 }
             }
@@ -91,7 +91,7 @@ struct PreviewRoute: View {
         case "home":
             HomeView()
         case "level":
-            NavigationStack { MeasureView(level: Levels.all[1]) }
+            NavigationStack { MeasureView(level: Levels.all[0]) }
         case "archive":
             ArchiveView(level: Levels.all[2], reading: 1.02) {}
         default:
