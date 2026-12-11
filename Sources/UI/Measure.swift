@@ -40,7 +40,10 @@ struct MeasureView: View {
         .navigationTitle(level.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Ink.ground, for: .navigationBar)
-        .onAppear { measurer.begin() }
+        .onAppear {
+            measurer.begin()
+            if measurer.isDemo { Task { await runDemo() } }
+        }
         .onDisappear { measurer.pause() }
         .onChange(of: measurer.solved) { _, solved in
             guard solved else { return }
@@ -54,6 +57,14 @@ struct MeasureView: View {
                 showArchive = false
                 dismiss()
             }
+        }
+    }
+
+    private func runDemo() async {
+        for pause in [2_200_000_000, 2_800_000_000, 2_800_000_000] {
+            try? await Task.sleep(nanoseconds: UInt64(pause))
+            guard !measurer.solved else { return }
+            measurer.actDemo()
         }
     }
 

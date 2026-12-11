@@ -350,6 +350,35 @@ final class Measurer: ObservableObject {
         status = "Clapped. One more for the median."
     }
 
+    // MARK: Demo trace
+    //
+    // The Simulator has no audio input, so a review recording made there can
+    // never hear a room. `--demo` synthesises the readings a real room would
+    // have returned, keeps them labelled, and leaves the judging untouched.
+
+    var isDemo: Bool { ProcessInfo.processInfo.arguments.contains("--demo") }
+
+    func actDemo() {
+        guard !solved else { return }
+        let value: Double
+        switch level.task {
+        case .detectEcho: value = 0.9
+        case let .distance(target, _): value = target
+        case let .twoWalls(difference, _): value = readings.isEmpty ? 1.10 : 1.10 + difference
+        case .peakOrder: value = 380 + Double(readings.count) * 340
+        case let .ratio(target, _): value = readings.isEmpty ? 420 : 420 * target
+        case let .bladePass(target, _): value = target
+        case let .speed(target, _): value = target
+        case .silence: value = -16
+        case let .roomVolume(target, _): value = target
+        case .suite: value = readings.isEmpty ? 1.20 : (readings.count == 1 ? 60.0 : -16.0)
+        }
+        readings.append(value)
+        detail = "demo trace · synthetic signal"
+        status = "Demo trace. The Simulator cannot hear the room."
+        check()
+    }
+
     private func check() {
         guard Judge.satisfied(level.task, readings: readings) else { return }
         solved = true

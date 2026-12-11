@@ -1,0 +1,76 @@
+name: Record
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Simulator device name"
+        required: false
+        default: "iPhone 16 Pro Max"
+
+jobs:
+  record:
+    name: Review recording
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Pick a simulator
+        id: sim
+        run: |
+          WANT="${{ inputs.device }}"
+          DEVICE=$(xcrun simctl list devices available --json | python3 -c "
+          import json,sys
+          want='$WANT'.lower()
+          d=json.load(sys.stdin)['devices']
+          names=[v['name'] for k in d for v in d[k] if v.get('isAvailable',True)]
+          exact=[n for n in names if n.lower()==want]
+          sub=[n for n in names if want in n.lower()]
+          print((exact or sub or names)[0])
+          ")
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+          echo "Using $DEVICE"
+
+      - name: Build
+        run: |
+          xcodebuild -project CompileErrors.xcodeproj \
+            -scheme CompileErrors \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.device }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build > rec.log 2>&1 || (grep -n "error:" rec.log | head -30; tail -25 rec.log; exit 1)
+
+      - name: Boot
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.device }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.device }}" -b
+          xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/CompileErrors.app
+          xcrun simctl status_bar booted override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+
+      - name: Record the demo flow
+        run: |
+          mkdir -p out
+          xcrun simctl terminate booted com.lixing.compileerrors || true
+          xcrun simctl io booted recordVideo --codec=h264 --force out/field-notes.mp4 &
+          REC=$!
+          sleep 2
+          xcrun simctl launch booted com.lixing.compileerrors --demo-flow > /dev/null
+          sleep 34
+          kill -INT $REC || true
+          sleep 4
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-recording
+          path: out
+          retention-days: 30

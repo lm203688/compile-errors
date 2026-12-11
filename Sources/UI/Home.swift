@@ -29,10 +29,16 @@ struct RootView: View {
             .replacingOccurrences(of: "--screen=", with: "")
     }
 
+    private var demoFlow: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo-flow")
+    }
+
     var body: some View {
         ZStack {
             Ink.ground.ignoresSafeArea()
-            if let route {
+            if demoFlow {
+                DemoFlowView()
+            } else if let route {
                 PreviewRoute(name: route)
             } else if progress.prologueSeen {
                 HomeView()
@@ -43,6 +49,34 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.6), value: progress.prologueSeen)
+    }
+}
+
+// MARK: - Demo flow
+
+/// Walks the review recording: prologue, then a file, then the archive entry.
+/// Only reachable with `--demo-flow`; normal launches never enter it.
+struct DemoFlowView: View {
+    @EnvironmentObject private var progress: Progress
+    @State private var stage = 0
+
+    var body: some View {
+        ZStack {
+            Ink.ground.ignoresSafeArea()
+            switch stage {
+            case 0:
+                PrologueView()
+            default:
+                NavigationStack {
+                    MeasureView(level: Levels.all[1])
+                        .environmentObject(progress)
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(nanoseconds: 13_000_000_000)
+            withAnimation(.easeInOut(duration: 0.6)) { stage = 1 }
+        }
     }
 }
 
