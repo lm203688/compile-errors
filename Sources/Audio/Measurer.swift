@@ -356,7 +356,12 @@ final class Measurer: ObservableObject {
     // never hear a room. `--demo` synthesises the readings a real room would
     // have returned, keeps them labelled, and leaves the judging untouched.
 
-    var isDemo: Bool { ProcessInfo.processInfo.arguments.contains("--demo") }
+    static var demoRequested: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo")
+            || ProcessInfo.processInfo.environment["CE_DEMO"] == "1"
+    }
+
+    var isDemo: Bool { Self.demoRequested }
 
     func actDemo() {
         guard !solved else { return }

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 // MARK: - Entry
@@ -30,7 +31,7 @@ struct RootView: View {
     }
 
     private var demoFlow: Bool {
-        ProcessInfo.processInfo.arguments.contains("--demo-flow")
+        ProcessInfo.processInfo.arguments.contains("--demo-flow") || Measurer.demoRequested
     }
 
     var body: some View {
@@ -137,7 +138,7 @@ struct PrologueView: View {
         }
         .onAppear {
             advance()
-            if ProcessInfo.processInfo.arguments.contains("--demo-flow") {
+            if Measurer.demoRequested || ProcessInfo.processInfo.arguments.contains("--demo-flow") {
                 Task {
                     for _ in 0..<9 {
                         try? await Task.sleep(nanoseconds: 1_700_000_000)
