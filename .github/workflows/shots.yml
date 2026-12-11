@@ -2,6 +2,15 @@ name: Shots
 
 on:
   workflow_dispatch:
+    inputs:
+      device:
+        description: "Simulator device name"
+        required: false
+        default: "iPhone 16 Pro Max"
+      artifact:
+        description: "Artifact name"
+        required: false
+        default: "screenshots"
   push:
     branches: [main]
     paths:
@@ -25,8 +34,10 @@ jobs:
       - name: Pick a simulator
         id: sim
         run: |
-          DEVICE=$(xcrun simctl list devices available | grep -Eo "iPhone 16 Pro Max" | head -1)
-          if [ -z "$DEVICE" ]; then DEVICE=$(xcrun simctl list devices available | grep -Eo "iPhone [0-9]+[^\"]*" | head -1); fi
+          WANT="${{ inputs.device }}"
+          if [ -z "$WANT" ]; then WANT="iPhone 16 Pro Max"; fi
+          DEVICE=$(xcrun simctl list devices available | grep -F "$WANT" | head -1 | sed -E 's/^[[:space:]]*//; s/ \(.*$//')
+          if [ -z "$DEVICE" ]; then DEVICE=$(xcrun simctl list devices available | grep -F "iPhone" | head -1 | sed -E 's/^[[:space:]]*//; s/ \(.*$//'); fi
           echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
           echo "Using $DEVICE"
 
@@ -64,6 +75,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: ${{ inputs.artifact || 'screenshots' }}
           path: shots
           retention-days: 30
