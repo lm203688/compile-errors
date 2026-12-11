@@ -15,7 +15,6 @@ on:
     branches: [main]
     paths:
       - "Sources/**"
-      - ".github/workflows/shots.yml"
 
 jobs:
   shots:
@@ -36,8 +35,15 @@ jobs:
         run: |
           WANT="${{ inputs.device }}"
           if [ -z "$WANT" ]; then WANT="iPhone 16 Pro Max"; fi
-          DEVICE=$(xcrun simctl list devices available | grep -F "$WANT" | head -1 | sed -E 's/^[[:space:]]*//; s/ \(.*$//')
-          if [ -z "$DEVICE" ]; then DEVICE=$(xcrun simctl list devices available | grep -F "iPhone" | head -1 | sed -E 's/^[[:space:]]*//; s/ \(.*$//'); fi
+          DEVICE=$(xcrun simctl list devices available --json | python3 -c "
+          import json,sys
+          want='$WANT'.lower()
+          d=json.load(sys.stdin)['devices']
+          names=[v['name'] for k in d for v in d[k] if v.get('isAvailable',True)]
+          exact=[n for n in names if n.lower()==want]
+          sub=[n for n in names if want in n.lower()]
+          print((exact or sub or names)[0])
+          ")
           echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
           echo "Using $DEVICE"
 
