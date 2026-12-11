@@ -60,16 +60,17 @@ jobs:
         run: |
           mkdir -p out
           xcrun simctl terminate booted com.lixing.compileerrors || true
-          timeout -k 5 --signal=INT 46 xcrun simctl io booted recordVideo --codec=h264 --force out/field-notes.mp4 > rec.log 2>&1 &
+          xcrun simctl io booted recordVideo --codec=h264 --force out/field-notes.mp4 > rec.log 2>&1 &
           REC=$!
-          sleep 4
-          SIMCTL_CHILD_CE_DEMO=1 xcrun simctl launch booted com.lixing.compileerrors > launch.log 2>&1 || (cat launch.log; true)
+          sleep 5
+          SIMCTL_CHILD_CE_DEMO=1 xcrun simctl launch booted com.lixing.compileerrors > launch.log 2>&1 || cat launch.log
           sleep 32
-          wait $REC || true
-          pkill -9 -f "recordVideo" || true
-          xcrun simctl terminate booted com.lixing.compileerrors || true
-          tail -6 rec.log || true
-          ls -lh out
+          kill -INT $REC 2>/dev/null || true
+          for i in $(seq 1 25); do kill -0 $REC 2>/dev/null || break; sleep 1; done
+          kill -9 $REC 2>/dev/null || true
+          sleep 2
+          echo "--- recorder log ---"; tail -8 rec.log || true
+          echo "--- out ---"; ls -lh out || true
 
       - uses: actions/upload-artifact@v4
         with:
