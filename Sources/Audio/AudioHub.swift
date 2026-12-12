@@ -17,6 +17,8 @@ final class AudioHub {
     private var ring: [Float] = []
     private var written: Int = 0
     private var tapInstalled = false
+    private var playerAttached = false
+    private var permissionChecked = false
 
     private(set) var sampleRate: Double = 48000
     private(set) var running = false
@@ -24,9 +26,32 @@ final class AudioHub {
 
     // MARK: Lifecycle
 
+    /// Ask for the microphone before the engine is touched.
+    ///
+    /// Querying `inputNode.inputFormat(forBus:)` or installing a tap while the
+    /// record permission is still undecided hands back a zero-rate format, and
+    /// AVFoundation answers that with an Objective-C exception — a crash that
+    /// `try` cannot catch. So permission comes first, always.
+    func ensurePermission() async -> Bool {
+        if permissionChecked && running { return true }
+        if hasRecordPermission { permissionChecked = true; return true }
+        permissionChecked = true
+        let granted = await AVAudioApplication.requestRecordPermission()
+        return granted
+    }
+
+    private var hasRecordPermission: Bool {
+        AVAudioApplication.shared.recordPermission == .granted
+    }
+
     @discardableResult
     func start() -> Bool {
         if running { return true }
+        guard hasRecordPermission else {
+            lastError = "Microphone permission has not been granted."
+            running = false
+            return false
+        }
         do {
             let session = AVAudioSession.sharedInstance()
             // .measurement turns off the voice processing that would otherwise
@@ -40,9 +65,19 @@ final class AudioHub {
 
             let input = engine.inputNode
             let format = input.inputFormat(forBus: 0)
-            if format.sampleRate > 0 { sampleRate = format.sampleRate }
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                lastError = "The microphone is not ready yet."
+                running = false
+                return false
+            }
+            sampleRate = format.sampleRate
 
-            engine.attach(player)
+            // Attaching the same node twice is another exception, not an error.
+            if !playerAttached {
+                engine.attach(player)
+                playerAttached = true
+            }
+            engine.disconnectNodeOutput(player)
             engine.connect(player, to: engine.mainMixerNode, format: nil)
 
             if !tapInstalled {

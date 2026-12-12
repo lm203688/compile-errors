@@ -36,8 +36,12 @@ final class Measurer: ObservableObject {
 
     // MARK: Entry
 
-    func begin() {
+    func begin() async {
         guard !hub.running else { return }
+        guard await hub.ensurePermission() else {
+            status = "The microphone is not available. Check Settings, then try again."
+            return
+        }
         if !hub.start() {
             status = "The microphone is not available. Check Settings, then try again."
         }
@@ -114,7 +118,7 @@ final class Measurer: ObservableObject {
 
     func act() async {
         guard !busy, !solved else { return }
-        begin()
+        await begin()
         guard hub.running else { return }
         busy = true
         defer { busy = false }

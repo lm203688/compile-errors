@@ -41,7 +41,7 @@ struct MeasureView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Ink.ground, for: .navigationBar)
         .onAppear {
-            measurer.begin()
+            Task { await measurer.begin() }
             if measurer.isDemo { Task { await runDemo() } }
         }
         .onDisappear { measurer.pause() }
