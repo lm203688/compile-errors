@@ -45,6 +45,15 @@ The version stays bound to the rejected submission, so `POST /v1/reviewSubmissio
 
 An empty leftover draft submission blocks the web "Add for Review"; delete it from the drawer first.
 
+## Toolchain — Xcode 27 (2026-12-12)
+
+`game-release.yml` now runs on the hosted `xcode-27` image and asserts the selected toolchain, so a build can no longer silently drop back to an older SDK:
+
+- Step "Select newest usable Xcode" prints `Xcode 27.2` and `iPhoneOS SDK: 27.2`, and fails the job when the major version is below 27.
+- Build 2 had been produced on `macos-15` (Xcode 26.3, `iphoneos26.3`), which is what triggered Apple's ITMS-90725 mail. That mail is a deadline notice for **April 2027** and does not block the version already in review — no re-submission was needed.
+
+`project.yml` now writes `CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"` instead of a literal. With a literal, the `build` input was ignored: the archive kept reporting the previous number and `altool` answered `409 ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE — The bundle version must be higher than the previously uploaded version`. Always read `CFBundleVersion` out of the exported IPA before blaming Apple for that 409.
+
 ## After the first build
 
 - TestFlight needs the export compliance question answered once (no encryption beyond Apple's).
