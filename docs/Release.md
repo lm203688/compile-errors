@@ -25,6 +25,26 @@ The App Store Connect API can read apps but cannot create one. Tested directly: 
 
 Then re-run `game-release` with `action=release`. The upload takes about three minutes and the build appears in TestFlight as build 1, version 1.0.
 
+The lane now also takes a `build` input for `CFBundleVersion` (default `"2"`), so a rebuild does not need a workflow edit: `action=release`, `build=2`.
+
+## Build 2 — 2.1.0 crash fix (2026-12-12)
+
+Build 1 was rejected twice with `2.1.0 Performance: App Completeness — The app crashed after the initial launch`. Two uncatchable AVFoundation exceptions were reachable:
+
+- `MeasureView.onAppear` called `Measurer.begin()` synchronously, so `AVAudioEngine.inputNode` was queried while the record permission was still undecided. That yields a zero-rate input format and `installTap` raises an Objective-C exception that `try` cannot catch.
+- `AudioHub.start()` attached the player node on every start and never detached on stop, so re-entering a level crashed on the second attach.
+
+The fix adds `ensurePermission()` (via `AVAudioApplication.requestRecordPermission()`) ahead of any engine work, validates `sampleRate > 0 && channelCount > 0` before `installTap`, and attaches the player once, reconnecting instead of re-attaching. Build number is 2.
+
+## Resubmitting after a rejection
+
+The version stays bound to the rejected submission, so `POST /v1/reviewSubmissionItems` returns `409 ITEM_PART_OF_ANOTHER_SUBMISSION` and the web "Resubmit to App Review" button stays disabled until the item is resolved. Either:
+
+1. API: `PATCH /v1/reviewSubmissionItems/{itemId}` with `{"attributes":{"resolved":true}}`, then `PATCH /v1/reviewSubmissions/{submissionId}` with `{"attributes":{"submitted":true}}`.
+2. Web: submission detail page → "Cancel submission" → version returns to "Prepare for Submission" → top-right "Add for Review" → open the draft drawer → "Submit for Review".
+
+An empty leftover draft submission blocks the web "Add for Review"; delete it from the drawer first.
+
 ## After the first build
 
 - TestFlight needs the export compliance question answered once (no encryption beyond Apple's).
